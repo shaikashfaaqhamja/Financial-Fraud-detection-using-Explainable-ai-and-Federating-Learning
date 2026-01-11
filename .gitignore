@@ -1,0 +1,14 @@
+# datasets
+CODE/BACK END/dataset.csv
+*.csv
+
+# python
+__pycache__/
+.ipynb_checkpoints/
+
+# env
+.env
+
+# OS
+.DS_Store
+Thumbs.db
