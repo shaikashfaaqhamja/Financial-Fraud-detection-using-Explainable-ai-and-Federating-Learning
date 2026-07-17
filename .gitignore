@@ -1,13 +1,28 @@
-# datasets
+# Datasets
 CODE/BACK END/dataset.csv
 *.csv
+*.xlsx
 
-# python
+# Trained models / generated artifacts
+*.joblib
+*.pkl
+lime_explanation.html
+
+# Media
+*.mkv
+*.mp4
+
+# Python
 __pycache__/
+*.pyc
+*.pyo
 .ipynb_checkpoints/
 
-# env
+# Environments
 .env
+venv/
+.venv/
+env/
 
 # OS
 .DS_Store

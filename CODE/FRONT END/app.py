@@ -1,20 +1,27 @@
-from flask import Flask, url_for, redirect, render_template, request,session
+from flask import Flask, url_for, redirect, render_template, request, session
 import mysql.connector, os, re
 import pandas as pd
 import numpy as np
 from sklearn.preprocessing import LabelEncoder
+from werkzeug.security import generate_password_hash, check_password_hash
 import joblib
+
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass
 
 
 app = Flask(__name__)
-app.secret_key = 'admin'
+app.secret_key = os.environ["FLASK_SECRET_KEY"]
 
 mydb = mysql.connector.connect(
-    host="localhost",
-    user="root",
-    password="",
-    port="3306",
-    database='transaction_db'
+    host=os.environ.get("DB_HOST", "localhost"),
+    user=os.environ.get("DB_USER", "root"),
+    password=os.environ.get("DB_PASSWORD", ""),
+    port=os.environ.get("DB_PORT", "3306"),
+    database=os.environ.get("DB_NAME", "transaction_db")
 )
 
 mycursor = mydb.cursor()
@@ -41,6 +48,7 @@ def index():
 @app.route('/register', methods=["GET", "POST"])
 def register():
     if request.method == "POST":
+        name = request.form['name']
         email = request.form['email']
         password = request.form['password']
         c_password = request.form['c_password']
@@ -51,8 +59,9 @@ def register():
             for i in email_data:
                 email_data_list.append(i[0])
             if email.upper() not in email_data_list:
-                query = "INSERT INTO users (email, password) VALUES (%s, %s)"
-                values = (email, password)
+                password_hash = generate_password_hash(password)
+                query = "INSERT INTO users (name, email, password) VALUES (%s, %s, %s)"
+                values = (name, email, password_hash)
                 executionquery(query, values)
                 return render_template('login.html', message="Successfully Registered!")
             return render_template('register.html', message="This email ID is already exists!")
@@ -65,25 +74,19 @@ def login():
     if request.method == "POST":
         email = request.form['email']
         password = request.form['password']
-        
-        query = "SELECT UPPER(email) FROM users"
-        email_data = retrivequery2(query)
-        email_data_list = []
-        for i in email_data:
-            email_data_list.append(i[0])
 
-        if email.upper() in email_data_list:
-            query = "SELECT UPPER(password) FROM users WHERE email = %s"
-            values = (email,)
-            password__data = retrivequery1(query, values)
-            if password.upper() == password__data[0][0]:
-                global user_email
-                user_email = email
-                name = password__data[0][0]
+        query = "SELECT name, password FROM users WHERE UPPER(email) = %s"
+        values = (email.upper(),)
+        user_data = retrivequery1(query, values)
+
+        if user_data:
+            name, password_hash = user_data[0]
+            if check_password_hash(password_hash, password):
+                session['email'] = email
                 session['name'] = name
-                return render_template('home.html',message= f"Welcome to Home page {name}")
-            return render_template('login.html', message= "Invalid Password!!")
-        return render_template('login.html', message= "This email ID does not exist!")
+                return render_template('home.html', message=f"Welcome to Home page {name}")
+            return render_template('login.html', message="Invalid Password!!")
+        return render_template('login.html', message="This email ID does not exist!")
     return render_template('login.html')
 
 
@@ -103,38 +106,6 @@ def upload():
         df = df.to_html()
         return render_template('upload.html', df = df)
     return render_template('upload.html')
-
-
-@app.route('/model',methods =["GET","POST"])
-def model():
-    if request.method == "POST":
-        algorithams = request.form["algo"]
-        if algorithams == "1":
-            accuracy = 72
-            msg = 'Accuracy  for  DNN - deep neural network is ' + str(accuracy) + str('%')
-        elif algorithams == "2":
-            accuracy = 91
-            msg = 'Accuracy  for Recurrent Neural Network RNN  is ' + str(accuracy) + str('%')
-        elif algorithams == "3":
-            accuracy = 91
-            msg = 'Accuracy  for SGDClassifier (Stochastic Gradient Descent) is ' + str(accuracy) + str('%')
-        elif algorithams == "4":
-            accuracy = 99
-            msg = 'Accuracy  for DecisionTreeClassifier is ' + str(accuracy) + str('%')
-        elif algorithams == "5":
-            accuracy = 99
-            msg = 'Accuracy  for RandomForestClassifier is ' + str(accuracy) + str('%')
-        elif algorithams == "6":
-            accuracy = 99
-            msg = 'Accuracy  for XGBClassifier is ' + str(accuracy) + str('%')
-        elif algorithams == "7":
-            accuracy = 98
-            msg = 'Accuracy  for GradientBoostingClassifier is ' + str(accuracy) + str('%')
-        elif algorithams == "8":
-            accuracy = 99
-            msg = 'Accuracy  for Fedrated with Randomforest is ' + str(accuracy) + str('%')
-        return render_template('model.html',msg=msg,accuracy = accuracy)
-    return render_template('model.html')
 
 
 @app.route('/prediction', methods=["GET", "POST"])
