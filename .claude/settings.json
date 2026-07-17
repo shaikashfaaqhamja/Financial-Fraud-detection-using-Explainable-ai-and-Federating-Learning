@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -c \"import json,sys; nb=json.load\\(open\\('CODE/BACK END/federated_learning.ipynb',encoding='utf-8'\\)\\); [print\\('=== CELL',i,cell['cell_type'],'===\\\\n'+''.join\\(cell['source']\\)\\) for i,cell in enumerate\\(nb['cells']\\)]\")",
+      "Bash(python -c ' *)",
+      "Bash(git rm *)",
+      "Bash(python -m py_compile \"CODE/FRONT END/app.py\")",
+      "Bash(git check-ignore *)",
+      "Bash(git add *)",
+      "Bash(git commit -m ' *)"
+    ]
+  }
+}
